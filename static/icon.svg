@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#0d1528"/>
+      <stop offset="100%" stop-color="#060a12"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#00e5ff" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#00e5ff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <!-- Background (square for iOS compatibility) -->
+  <rect width="512" height="512" rx="80" fill="url(#bg)"/>
+  <!-- Glow -->
+  <circle cx="256" cy="256" r="180" fill="url(#glow)"/>
+  <!-- Sun -->
+  <circle cx="256" cy="256" r="60" fill="#00e5ff" opacity="0.15"/>
+  <circle cx="256" cy="256" r="45" fill="none" stroke="#00e5ff" stroke-width="2.5" opacity="0.6"/>
+  <circle cx="256" cy="256" r="30" fill="none" stroke="#00e5ff" stroke-width="2" opacity="0.4"/>
+  <circle cx="256" cy="256" r="14" fill="#00e5ff" opacity="0.9"/>
+  <!-- Solar panel left -->
+  <rect x="70" y="210" width="100" height="92" rx="4" fill="none" stroke="#00e5ff" stroke-width="2.5" opacity="0.7"/>
+  <line x1="70" y1="233" x2="170" y2="233" stroke="#00e5ff" stroke-width="1.5" opacity="0.4"/>
+  <line x1="70" y1="256" x2="170" y2="256" stroke="#00e5ff" stroke-width="1.5" opacity="0.4"/>
+  <line x1="70" y1="279" x2="170" y2="279" stroke="#00e5ff" stroke-width="1.5" opacity="0.4"/>
+  <line x1="95" y1="210" x2="95" y2="302" stroke="#00e5ff" stroke-width="1.5" opacity="0.4"/>
+  <line x1="120" y1="210" x2="120" y2="302" stroke="#00e5ff" stroke-width="1.5" opacity="0.4"/>
+  <line x1="145" y1="210" x2="145" y2="302" stroke="#00e5ff" stroke-width="1.5" opacity="0.4"/>
+  <!-- Solar panel right -->
+  <rect x="342" y="210" width="100" height="92" rx="4" fill="none" stroke="#00e5ff" stroke-width="2.5" opacity="0.7"/>
+  <line x1="342" y1="233" x2="442" y2="233" stroke="#00e5ff" stroke-width="1.5" opacity="0.4"/>
+  <line x1="342" y1="256" x2="442" y2="256" stroke="#00e5ff" stroke-width="1.5" opacity="0.4"/>
+  <line x1="342" y1="279" x2="442" y2="279" stroke="#00e5ff" stroke-width="1.5" opacity="0.4"/>
+  <line x1="367" y1="210" x2="367" y2="302" stroke="#00e5ff" stroke-width="1.5" opacity="0.4"/>
+  <line x1="392" y1="210" x2="392" y2="302" stroke="#00e5ff" stroke-width="1.5" opacity="0.4"/>
+  <line x1="417" y1="210" x2="417" y2="302" stroke="#00e5ff" stroke-width="1.5" opacity="0.4"/>
+  <!-- Signal arcs -->
+  <path d="M 256 170 Q 310 120 370 130" fill="none" stroke="#00e5ff" stroke-width="2" opacity="0.3"/>
+  <path d="M 256 155 Q 320 95 385 110" fill="none" stroke="#00e5ff" stroke-width="1.5" opacity="0.2"/>
+  <path d="M 256 170 Q 202 120 142 130" fill="none" stroke="#00e5ff" stroke-width="2" opacity="0.3"/>
+  <path d="M 256 155 Q 192 95 127 110" fill="none" stroke="#00e5ff" stroke-width="1.5" opacity="0.2"/>
+</svg>

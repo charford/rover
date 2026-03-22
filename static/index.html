@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#060a12">
+<link rel="icon" type="image/png" href="/static/favicon.png">
+<link rel="manifest" href="/static/manifest.json">
+<link rel="apple-touch-icon" href="/static/icon-192.png">
+<title>ROVER // Bridge</title>
+<style>
+/* ── Accessibility ─────────────────────────────────────────────── */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.skip-nav {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 10000;
+  padding: 8px 16px;
+  background: var(--cyan);
+  color: var(--bg);
+  font-family: var(--font);
+  font-size: 0.75rem;
+  text-decoration: none;
+  border-radius: 0 0 6px 0;
+}
+.skip-nav:focus {
+  left: 0;
+}
+
+*:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ── Reset & Base ──────────────────────────────────────────────── */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg: #060a12;
+  --panel: #0b1020;
+  --panel-border: #1a2540;
+  --cyan: #00e5ff;
+  --cyan-dim: #00708880;
+  --blue: #4d88ff;
+  --green: #00ff88;
+  --green-dim: #00ff8860;
+  --orange: #ff9d00;
+  --red: #ff3344;
+  --text: #b0c0d8;
+  --text-dim: #4a5568;
+  --glow-cyan: 0 0 20px #00e5ff40, 0 0 40px #00e5ff15;
+  --glow-green: 0 0 20px #00ff8840;
+  --font: 'SF Mono', 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+}
+
+html { font-size: 16px; }
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 0.875rem;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Scanline overlay */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0, 0, 0, 0.08) 2px,
+    rgba(0, 0, 0, 0.08) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ── Layout ────────────────────────────────────────────────────── */
+#app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+header {
+  padding: 16px 20px 12px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--panel-border);
+  background: linear-gradient(180deg, #0d1528, var(--bg));
+}
+
+header h1 {
+  font-size: 1.25rem;
+  font-weight: 400;
+  letter-spacing: 6px;
+  color: var(--cyan);
+  text-shadow: var(--glow-cyan);
+}
+
+header h1 span {
+  font-size: 0.6875rem;
+  letter-spacing: 2px;
+  margin-left: 8px;
+}
+
+.status {
+  font-size: 0.625rem;
+  letter-spacing: 1px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.status-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--red);
+  transition: background 0.5s;
+}
+.status-dot.ok { background: var(--green); box-shadow: var(--glow-green); }
+
+.status-text { color: var(--text-dim); }
+
+.grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 12px;
+  align-content: start;
+}
+
+/* ── Gauges ────────────────────────────────────────────────────── */
+.gauge {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  padding: 16px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.gauge::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cyan-dim), transparent);
+}
+
+.gauge-label {
+  font-size: 0.5625rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.gauge-svg {
+  width: 120px;
+  height: 120px;
+}
+
+.gauge-bg {
+  fill: none;
+  stroke: #1a2030;
+  stroke-width: 6;
+}
+
+.gauge-fill {
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.8s ease, stroke 0.3s;
+}
+
+.gauge-value {
+  font-size: 1.375rem;
+  font-weight: 300;
+  fill: var(--text);
+}
+
+.gauge-unit {
+  font-size: 0.625rem;
+  fill: var(--text-dim);
+}
+
+.gauge-detail {
+  margin-top: 8px;
+  font-size: 0.6875rem;
+  text-align: center;
+}
+
+.gauge-detail .val {
+  color: var(--text);
+}
+
+/* ── SOC gauge is bigger ───────────────────────────────────────── */
+.gauge.soc {
+  grid-column: 1 / -1;
+  padding: 20px 12px 16px;
+}
+.gauge.soc .gauge-svg {
+  width: 160px;
+  height: 160px;
+}
+
+/* ── Power strip (full width) ──────────────────────────────────── */
+.power-strip {
+  grid-column: 1 / -1;
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  padding: 14px 20px;
+  display: flex;
+  justify-content: space-around;
+  text-align: center;
+  position: relative;
+}
+
+.power-strip::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cyan-dim), transparent);
+}
+
+.stat-label {
+  font-size: 0.5625rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.stat-value {
+  font-size: 1.125rem;
+  font-weight: 300;
+  margin-top: 2px;
+}
+
+.stat-value.positive { color: var(--green); }
+.stat-value.negative { color: var(--orange); }
+
+/* ── Solar ─────────────────────────────────────────────────────── */
+.solar-power { color: var(--orange) !important; }
+
+.solar-error {
+  background: var(--panel);
+  border: 1px solid var(--red);
+  border-radius: 12px;
+  padding: 10px 16px;
+  text-align: center;
+}
+
+/* ── No data placeholder ───────────────────────────────────────── */
+.waiting {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 60px 20px;
+  font-size: 0.75rem;
+  letter-spacing: 2px;
+}
+
+.waiting .spinner {
+  width: 30px; height: 30px;
+  border: 2px solid var(--panel-border);
+  border-top-color: var(--cyan);
+  border-radius: 50%;
+  margin: 0 auto 16px;
+  animation: spin 1.2s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 1; }
+}
+
+.connecting { animation: pulse 2s ease-in-out infinite; }
+
+/* ── View Toggle ───────────────────────────────────────────────── */
+.view-toggle {
+  display: flex;
+  padding: 8px 12px;
+  gap: 8px;
+  justify-content: center;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.view-toggle button {
+  font-family: var(--font);
+  font-size: 0.625rem;
+  letter-spacing: 2px;
+  padding: 6px 20px;
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  background: var(--panel);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.view-toggle button.active {
+  border-color: var(--cyan);
+  color: var(--cyan);
+  box-shadow: var(--glow-cyan);
+}
+
+/* ── Trends Section ────────────────────────────────────────────── */
+.trends-section {
+  display: none;
+  padding: 12px;
+  gap: 12px;
+  flex-direction: column;
+}
+
+.trends-section.visible {
+  display: flex;
+}
+
+/* ── Trends Header ──────────────────────────────────────────────── */
+.trends-header {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.reload-btn {
+  font-family: var(--font);
+  font-size: 0.625rem;
+  letter-spacing: 2px;
+  padding: 6px 16px;
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  background: var(--panel);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.reload-btn:hover {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+
+.reload-btn:active {
+  opacity: 0.7;
+}
+
+/* ── Chart Card ────────────────────────────────────────────────── */
+.chart-card {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  padding: 12px;
+  position: relative;
+  overflow: hidden;
+}
+
+.chart-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cyan-dim), transparent);
+}
+
+.chart-card h3 {
+  font-size: 0.5625rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.chart-stats {
+  display: flex;
+  gap: 12px;
+  font-size: 0.5rem;
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+}
+
+.chart-stats .stat-min { color: var(--orange); }
+.chart-stats .stat-avg { color: var(--cyan); }
+.chart-stats .stat-max { color: var(--green); }
+
+.chart-svg {
+  width: 100%;
+  height: 120px;
+  display: block;
+}
+
+.chart-line {
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.chart-grid-line {
+  stroke: var(--panel-border);
+  stroke-width: 0.5;
+}
+
+.chart-label {
+  font-family: var(--font);
+  font-size: 0.5rem;
+  fill: var(--text-dim);
+}
+
+.chart-value-label {
+  font-family: var(--font);
+  font-size: 0.5rem;
+  fill: var(--text);
+}
+
+/* ── Summary Cards ─────────────────────────────────────────────── */
+/* ── Summary Row ────────────────────────────────────────────────── */
+/* ── History Table ─────────────────────────────────────────────── */
+.history-table-wrap {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  overflow-x: auto;
+  position: relative; width: 100%; max-width: 100%;; -webkit-overflow-scrolling: touch;
+}
+
+.history-table-wrap::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cyan-dim), transparent);
+}
+
+.history-table-wrap h3 {
+  font-size: 0.5625rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  padding: 12px;
+}
+
+.history-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.625rem;
+}
+
+.history-table th {
+  text-align: left;
+  padding: 6px 10px;
+  font-weight: 400;
+  font-size: 0.5rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.history-table td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.history-table tr:last-child td {
+  border-bottom: none;
+}
+
+.history-table .day-col {
+  color: var(--cyan);
+}
+
+}
+
+/* ── No history placeholder ────────────────────────────────────── */
+.no-history {
+  text-align: center;
+  padding: 40px 20px;
+  font-size: 0.6875rem;
+  letter-spacing: 1px;
+}
+
+/* ── Mobile (default) ──────────────────────────────────────────── */
+@media (max-width: 480px) {
+  .gauge-svg { width: 100px; height: 100px; }
+  .gauge-value { font-size: 1.125rem; }
+  .gauge.soc .gauge-svg { width: 130px; height: 130px; }
+  .stat-value { font-size: 1rem; }
+  header h1 { font-size: 1rem; letter-spacing: 4px; }
+  .history-table { font-size: 0.5625rem; }
+  .history-table th, .history-table td { padding: 4px 6px; }
+}
+}
+
+/* ── Wide desktop ──────────────────────────────────────────────── */
+@media (min-width: 1024px) {
+  .grid {
+    max-width: 1000px;
+  }
+  .trends-section { max-width: 1000px; }
+}
+</style>
+</head>
+<body>
+<a href="#app" class="skip-nav">Skip to content</a>
+<div id="app">
+  <header role="banner">
+    <h1>ROVER <span>// BRIDGE</span></h1>
+    <div class="status" aria-label="Connection status">
+      <div class="status-dot" id="statusDot" role="status" aria-live="assertive" aria-label="offline"></div>
+      <span class="status-text" id="statusText" aria-hidden="true">OFFLINE</span>
+    </div>
+  </header>
+  <nav class="view-toggle" id="viewToggle" aria-label="Dashboard views">
+    <button class="active" data-view="live" aria-pressed="true">LIVE</button>
+    <button data-view="trends" aria-pressed="false">TRENDS</button>
+  </nav>
+  <main class="grid" id="grid" role="main" aria-live="polite" aria-atomic="false">
+    <div class="waiting" id="waiting">
+      <div class="spinner"></div>
+      ESTABLISHING UPLINK...
+    </div>
+  </main>
+  <section class="trends-section" id="trendsSection" aria-label="Historical trends" aria-live="polite">
+    <div class="trends-header">
+      <button class="reload-btn" id="reloadBtn">&#x21bb; RELOAD</button>
+    </div>
+    <div class="no-history" id="trendsLoading">LOADING HISTORY...</div>
+  </section>
+</div>
+
+<script>
+// ── State ─────────────────────────────────────────────────────────
+let ws = null;
+let reconnectTimer = null;
+let deviceStates = {};
+let currentMetrics = {};
+let currentView = 'live';
+let trendsLoaded = false;
+
+// ── View Toggle ───────────────────────────────────────────────────
+document.getElementById('viewToggle').addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  const view = btn.dataset.view;
+  if (view === currentView) return;
+
+  document.querySelectorAll('.view-toggle button').forEach(b => {
+    b.classList.remove('active');
+    b.setAttribute('aria-pressed', 'false');
+  });
+  btn.classList.add('active');
+  btn.setAttribute('aria-pressed', 'true');
+  currentView = view;
+
+  document.getElementById('grid').style.display = view === 'live' ? '' : 'none';
+  const ts = document.getElementById('trendsSection');
+  ts.classList.toggle('visible', view === 'trends');
+
+  if (view === 'trends' && !trendsLoaded) {
+    loadTrends();
+  }
+});
+
+document.getElementById('trendsSection').addEventListener('click', (e) => {
+  const btn = e.target.closest('.reload-btn');
+  if (!btn) return;
+  trendsLoaded = false;
+  loadTrends();
+});
+
+// ── SVG Gauge Factory ─────────────────────────────────────────────
+function createGaugeSVG(size, value, max, color, unit, label) {
+  const r = (size - 16) / 2;
+  const c = 2 * Math.PI * r;
+  const pct = Math.min(Math.max(value / max, 0), 1);
+  const offset = c * (1 - pct);
+  const ariaLabel = `${label}: ${value} ${unit}`;
+
+  return `<svg class="gauge-svg" viewBox="0 0 ${size} ${size}" role="img" aria-label="${ariaLabel}">
+    <title>${ariaLabel}</title>
+    <circle class="gauge-bg" cx="${size/2}" cy="${size/2}" r="${r}"
+      transform="rotate(-90 ${size/2} ${size/2})" />
+    <circle class="gauge-fill" cx="${size/2}" cy="${size/2}" r="${r}"
+      stroke="${color}"
+      stroke-dasharray="${c}"
+      stroke-dashoffset="${offset}"
+      transform="rotate(-90 ${size/2} ${size/2})" />
+    <text class="gauge-value" x="${size/2}" y="${size/2 - 4}"
+      text-anchor="middle" dominant-baseline="middle">${value}</text>
+    <text class="gauge-unit" x="${size/2}" y="${size/2 + 16}"
+      text-anchor="middle" dominant-baseline="middle">${unit}</text>
+  </svg>`;
+}
+
+// ── Render Live ───────────────────────────────────────────────────
+function render() {
+  const grid = document.getElementById('grid');
+  const waiting = document.getElementById('waiting');
+  if (waiting) waiting.remove();
+
+  const battery = deviceStates.smartshunt || deviceStates['SmartShunt 2000A'];
+  const solar = deviceStates.smartsolar || deviceStates['SmartSolar MPPT'];
+  const litimeBatteries = Object.values(deviceStates).filter(v => v.device_type === 'litime');
+  const govee = deviceStates['Govee H5103'] || deviceStates.govee;
+
+  let html = '';
+
+  // Govee H5103 temperature/humidity sensor (top of dashboard)
+  if (govee && govee.data && govee.data.temp_f != null) {
+    const gd = govee.data;
+    const icon = gd.temp_f > 85 ? '🔥' : gd.temp_f < 50 ? '❄️' : '🌡️';
+    html += `
+      <div class="power-strip" style="border-color:var(--blue)" aria-label="Indoor climate: ${gd.temp_f} degrees F, ${gd.humidity}% humidity, sensor battery ${gd.battery_pct}%">
+        <div class="stat-label" style="color:var(--blue)">${icon} INDOOR CLIMATE</div>
+        <div style="display:flex;gap:24px;align-items:center">
+          <div>
+            <div class="stat-value" style="font-size:1.5rem">${gd.temp_f}°F</div>
+            <div class="stat-label">${gd.temp_c}°C</div>
+          </div>
+          <div>
+            <div class="stat-value" style="font-size:1.5rem">${gd.humidity}%</div>
+            <div class="stat-label">HUMIDITY</div>
+          </div>
+          <div>
+            <div class="stat-value" style="font-size:0.875rem">${gd.battery_pct}%</div>
+            <div class="stat-label">SENSOR BATT</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // Battery gauges
+  if (battery) {
+    const d = battery.data || {};
+    const v = d.voltage ?? null;
+    const i = d.current ?? null;
+    const soc = d.soc ?? null;
+    const power = d.power ?? null;
+    const consumed = d.consumed_ah ?? null;
+
+    const m = currentMetrics || {};
+    const socColor = soc == null ? '#333' : soc > 50 ? 'var(--green)' : soc > 20 ? 'var(--orange)' : 'var(--red)';
+    const vColor = 'var(--cyan)';
+    const iColor = i == null ? '#333' : i < 0 ? 'var(--orange)' : i > 0 ? 'var(--green)' : 'var(--cyan)';
+
+    // C-rate sub-label
+    const cRate = m.c_rate;
+    const cRateLabel = cRate != null ? ` (${Math.abs(cRate).toFixed(2)}C)` : '';
+
+    const powerStr = power == null ? '--' : `${Math.abs(power).toFixed(0)}W`;
+    const powerDir = power == null ? '' : power < 0 ? 'DISCHARGING' : power > 0 ? 'CHARGING' : 'IDLE';
+    const powerClass = power == null ? '' : power < 0 ? 'negative' : 'positive';
+
+    const consumedStr = consumed == null ? '--' : `${Math.abs(consumed).toFixed(1)}Ah`;
+    const consumedLabel = consumed != null && consumed < 0 ? 'USED' : 'RETURNED';
+
+    // Autonomy (from metrics engine — rolling avg, more accurate than raw remaining_mins)
+    const autoH = m.autonomy_hours;
+    const autoLabel = m.autonomy_label || '--';
+    const autoColor = autoH == null ? '#333' : autoH > 8 ? 'var(--green)' : autoH > 3 ? 'var(--orange)' : 'var(--red)';
+    const autoSub = m.avg_consumption_w != null ? `~${m.avg_consumption_w.toFixed(0)}W avg` : 'ESTIMATED';
+
+    html += `
+      <div class="gauge soc">
+        <div class="gauge-label">STATE OF CHARGE</div>
+        ${soc != null ? createGaugeSVG(160, soc.toFixed(1), 100, socColor, '%', 'SOC') : '<div class="connecting">--</div>'}
+        <div class="gauge-detail">
+          ${consumed != null ? `<span class="val">${consumedStr}</span> ${consumedLabel}` : ''}
+        </div>
+      </div>
+
+      <div class="gauge">
+        <div class="gauge-label">VOLTAGE</div>
+        ${v != null ? createGaugeSVG(120, v.toFixed(2), 32, vColor, 'V', 'VOLTS') : '<div class="connecting">--</div>'}
+      </div>
+
+      <div class="gauge">
+        <div class="gauge-label">CURRENT</div>
+        ${i != null ? createGaugeSVG(120, (i < 0 ? '-' : '+') + Math.abs(i).toFixed(2), 50, iColor, 'A', (i < 0 ? 'LOAD' : 'CHG') + cRateLabel) : '<div class="connecting">--</div>'}
+      </div>
+
+      <div class="gauge" role="meter" aria-label="Power: ${powerStr} ${powerDir || 'idle'}">
+        <div class="gauge-label">POWER</div>
+        <div style="padding:20px 0;text-align:center">
+          <div class="stat-value ${powerClass}" style="font-size:1.75rem">${powerStr}</div>
+          <div class="stat-label" style="margin-top:6px">${powerDir || '—'}</div>
+        </div>
+      </div>
+
+      <div class="gauge" role="meter" aria-label="Autonomy: ${autoLabel}, estimated from ${autoSub}">
+        <div class="gauge-label">AUTONOMY</div>
+        <div style="padding:20px 0;text-align:center">
+          <div class="stat-value" style="font-size:1.75rem;color:${autoColor}">${autoLabel}</div>
+          <div class="stat-label" style="margin-top:6px">${autoSub}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  // Solar gauges
+  if (solar) {
+    const sd = solar.data || {};
+    const solarW = sd.solar_w ?? null;
+    const yieldWh = sd.yield_wh ?? null;
+    const chargeState = sd.charge_state ?? null;
+    const solarV = sd.voltage ?? null;
+    const solarI = sd.current ?? null;
+    const solarError = sd.error ?? null;
+
+    const m = currentMetrics || {};
+    const eff = m.solar_efficiency_pct;
+    const effColor = eff == null ? '#333' : eff > 70 ? 'var(--green)' : eff > 40 ? 'var(--orange)' : 'var(--red)';
+    const maxW = m.solar_w_max || 1200;
+
+    html += `
+      <div class="gauge" role="meter" aria-label="Solar power: ${solarW != null ? solarW.toFixed(0) + ' watts' : 'no data'} ${chargeState || ''}">
+        <div class="gauge-label">SOLAR POWER</div>
+        <div style="padding:20px 0;text-align:center">
+          <div class="stat-value solar-power" style="font-size:1.75rem">${solarW != null ? solarW.toFixed(0) + 'W' : '--'}</div>
+          <div class="stat-label" style="margin-top:6px">${chargeState || '—'}</div>
+        </div>
+      </div>
+
+      <div class="gauge">
+        <div class="gauge-label">SOLAR EFFICIENCY</div>
+        ${eff != null ? createGaugeSVG(120, eff.toFixed(0), 100, effColor, '%', `${maxW}W max`) : '<div class="connecting">--</div>'}
+      </div>
+
+      <div class="gauge" role="meter" aria-label="Solar yield today: ${yieldWh != null ? (yieldWh / 1000).toFixed(2) + ' kilowatt hours' : 'no data'}">
+        <div class="gauge-label">YIELD TODAY</div>
+        <div style="padding:20px 0;text-align:center">
+          <div class="stat-value positive" style="font-size:1.75rem">${yieldWh != null ? (yieldWh / 1000).toFixed(2) + 'kWh' : '--'}</div>
+          <div class="stat-label" style="margin-top:6px">${yieldWh != null ? yieldWh.toFixed(0) + ' Wh' : '—'}</div>
+        </div>
+      </div>
+
+      <div class="gauge">
+        <div class="gauge-label">SOLAR CURRENT</div>
+        ${solarI != null ? createGaugeSVG(120, solarI.toFixed(2), maxW / 24, 'var(--green)', 'A', 'SOLAR') : '<div class="connecting">--</div>'}
+      </div>
+    `;
+
+    if (solarError) {
+      html += `
+        <div class="solar-error" style="grid-column:1/-1">
+          <span class="stat-label" style="color:var(--red)">CHARGER ERROR: </span>
+          <span class="stat-value" style="color:var(--red);font-size:0.875rem">${solarError}</span>
+        </div>
+      `;
+    }
+  }
+
+  // LiTime batteries — pack-level header first
+  const m = currentMetrics || {};
+  const packSoc = m.pack_soc_pct;
+  const packBattCount = m.pack_batteries_connected || 0;
+
+  if (litimeBatteries.length > 0 && packSoc != null) {
+    const packColor = packSoc > 50 ? 'var(--green)' : packSoc > 20 ? 'var(--orange)' : 'var(--red)';
+    const packP = m.pack_power;
+    const ppColor = packP == null ? 'var(--cyan)' : packP < 0 ? 'var(--orange)' : packP > 0 ? 'var(--green)' : 'var(--cyan)';
+    const ppDir = packP == null ? '' : packP < 0 ? 'DISCHARGING' : packP > 0 ? 'CHARGING' : 'IDLE';
+    const imb = m.pack_imbalance_mv;
+    const imbColor = imb == null ? 'var(--text)' : imb < 20 ? 'var(--green)' : imb < 50 ? 'var(--orange)' : 'var(--red)';
+
+    html += `
+      <div class="power-strip" style="grid-column:1/-1" aria-label="Battery pack: ${packBattCount} batteries, ${packSoc.toFixed(0)}% state of charge, power ${packP != null ? Math.abs(packP).toFixed(0) + ' watts ' + ppDir.toLowerCase() : 'unknown'}, imbalance ${imb != null ? imb.toFixed(0) + ' millivolts' : 'unknown'}">
+        <div>
+          <div class="stat-label" style="color:var(--cyan)">🔋 PACK ${packBattCount} BAT</div>
+          <div class="stat-value" style="color:${packColor}">${packSoc.toFixed(0)}%</div>
+        </div>
+        <div>
+          <div class="stat-label">POWER</div>
+          <div class="stat-value" style="color:${ppColor};font-size:0.9375rem">${packP != null ? Math.abs(packP).toFixed(0) + 'W' : '--'}</div>
+          <div class="stat-label" style="margin-top:2px">${ppDir}</div>
+        </div>
+        <div>
+          <div class="stat-label">IMBALANCE</div>
+          <div class="stat-value" style="color:${imbColor};font-size:0.9375rem">${imb != null ? imb.toFixed(0) + 'mV' : '--'}</div>
+          ${m.pack_soc_spread_pct != null ? `<div class="stat-label" style="margin-top:2px">spread ${m.pack_soc_spread_pct}%</div>` : ''}
+        </div>
+      </div>
+    `;
+  }
+
+  // Individual battery cards - sorted by battery number
+  const sortedBatteries = [...litimeBatteries].sort((a, b) => {
+    const nameA = a.name || '';
+    const nameB = b.name || '';
+    const numA = parseInt(nameA.match(/LiTime Battery (\d+)/)?.[1] || '0', 10);
+    const numB = parseInt(nameB.match(/LiTime Battery (\d+)/)?.[1] || '0', 10);
+    return numA - numB;
+  });
+  let _ltIdx = 0;
+  for (const lt of sortedBatteries) {
+    const d = lt.data || {};
+    const name = lt.name || 'LiTime';
+    const connected = lt.connected;
+    const v = d.voltage ?? null;
+    const i = d.current ?? null;
+    const soc = d.soc ?? null;
+    const soh = d.soh ?? null;
+    const cells = d.cell_voltages || [];
+    const cellMin = d.cell_min ?? null;
+    const cellMax = d.cell_max ?? null;
+    const cellDelta = d.cell_delta_mv ?? null;
+    const cellTemp = d.cell_temp_c ?? null;
+    const mosfetTemp = d.mosfet_temp_c ?? null;
+    const cycles = d.cycles ?? null;
+    const remaining = d.remaining_ah ?? null;
+    const full = d.full_ah ?? null;
+    const state = d.battery_state || (connected ? '—' : 'OFFLINE');
+    const protFlags = d.protection_flags || [];
+    const socColor = soc == null ? '#333' : soc > 50 ? 'var(--green)' : soc > 20 ? 'var(--orange)' : 'var(--red)';
+    const iColor = i == null ? '#333' : i < -0.01 ? 'var(--orange)' : i > 0.01 ? 'var(--green)' : 'var(--cyan)';
+
+    // Balance health from metrics
+    const health = m[`litime_${_ltIdx}_balance_health`];
+    const deltaAvg = m[`litime_${_ltIdx}_cell_delta_avg_mv`];
+    const hColor = health === 'excellent' ? 'var(--green)' : health === 'good' ? 'var(--cyan)' : health === 'fair' ? 'var(--orange)' : health === 'poor' ? 'var(--red)' : 'var(--text-dim)';
+    const healthLabel = health ? `<div class="stat-label" style="margin-top:2px;color:${hColor}">${health.toUpperCase()}</div>` : '';
+
+    html += `
+      <div class="power-strip" style="grid-column:1/-1;border-color:${connected ? 'var(--cyan-dim)' : 'var(--red)'}" aria-label="${name}: ${state}, ${v != null ? v.toFixed(2) + ' volts' : 'no voltage'}, ${i != null ? i.toFixed(2) + ' amps' : 'no current'}, ${soc != null ? soc.toFixed(1) + '% state of charge' : 'no SOC'}">
+        <div><div class="stat-label" style="color:var(--cyan)">\u{1F50B} ${name.toUpperCase()}</div><div class="stat-value" style="font-size:0.875rem">${state}</div></div>
+        <div><div class="stat-label">VOLTAGE</div><div class="stat-value">${v != null ? v.toFixed(2) + 'V' : '--'}</div></div>
+        <div><div class="stat-label">CURRENT</div><div class="stat-value" style="color:${iColor}">${i != null ? i.toFixed(2) + 'A' : '--'}</div></div>
+        <div><div class="stat-label">SOC</div><div class="stat-value" style="color:${socColor}">${soc != null ? soc.toFixed(1) + '%' : '--'}</div></div>
+      </div>
+
+      <div class="gauge" role="meter" aria-label="Remaining capacity: ${remaining != null ? remaining.toFixed(1) + ' amp hours of ' + full.toFixed(1) : 'unknown'}">
+        <div class="gauge-label">REMAINING</div><div style="padding:16px 0;text-align:center"><div class="stat-value" style="font-size:1.375rem">${remaining != null ? remaining.toFixed(1) + 'Ah' : '--'}</div><div class="stat-label" style="margin-top:4px">${full != null ? '/ ' + full.toFixed(1) + ' Ah' : '—'}</div></div></div>
+
+      <div class="gauge" role="meter" aria-label="Cells: ${cells.length || 'unknown'}, voltage range ${cellMin != null && cellMax != null ? cellMin.toFixed(3) + ' to ' + cellMax.toFixed(3) + ' volts, delta ' + cellDelta.toFixed(1) + ' millivolts' : 'unknown'}">
+        <div class="gauge-label">CELLS</div><div style="padding:16px 0;text-align:center"><div class="stat-value" style="font-size:1.375rem">${cells.length || '--'}</div><div class="stat-label" style="margin-top:4px">${cellMin != null && cellMax != null ? cellMin.toFixed(3) + '–' + cellMax.toFixed(3) + 'V' : '—'}</div><div class="stat-label" style="margin-top:2px">${cellDelta != null ? '\u0394' + cellDelta.toFixed(1) + 'mV' : ''}</div>${healthLabel}</div></div>
+
+      <div class="gauge" role="meter" aria-label="Temperature: ${cellTemp != null ? cellTemp + ' degrees C cell, ' + (mosfetTemp != null ? mosfetTemp + ' degrees C MOSFET' : 'no MOSFET reading') : 'no reading'}">
+        <div class="gauge-label">TEMPERATURE</div><div style="padding:16px 0;text-align:center"><div class="stat-value" style="font-size:1.375rem">${cellTemp != null ? cellTemp + '\u00B0C' : '--'}</div><div class="stat-label" style="margin-top:4px">${mosfetTemp != null ? 'MOSFET ' + mosfetTemp + '\u00B0C' : '—'}</div></div></div>
+
+      <div class="gauge" role="meter" aria-label="Cycles: ${cycles ?? 'unknown'}${soh != null ? ', state of health ' + soh + '%' : ''}">
+        <div class="gauge-label">CYCLES</div><div style="padding:16px 0;text-align:center"><div class="stat-value" style="font-size:1.375rem">${cycles ?? '--'}</div><div class="stat-label" style="margin-top:4px">${soh != null ? 'SOH ' + soh + '%' : '—'}</div></div></div>
+    `;
+
+    if (protFlags.length > 0) {
+      html += `<div class="solar-error" style="grid-column:1/-1"><span class="stat-label" style="color:var(--red)">PROTECTION: </span><span class="stat-value" style="color:var(--red);font-size:0.875rem">${protFlags.join(', ')}</span></div>`;
+    }
+
+    _ltIdx++;
+  }
+
+  if (!battery && !solar && litimeBatteries.length === 0 && !govee) {
+    html = `
+      <div class="waiting" id="waiting">
+        <div class="spinner"></div>
+        ESTABLISHING UPLINK...
+      </div>
+    `;
+  }
+
+  grid.innerHTML = html;
+}
+
+// ── Trends: Line Chart Factory ────────────────────────────────────
+function createLineChart(samples, field, label, color, unit, chartH) {
+  chartH = chartH || 120;
+  const pad = { top: 8, right: 8, bottom: 18, left: 36 };
+  const chartW = 400; // viewBox width, scales via CSS
+  const innerW = chartW - pad.left - pad.right;
+  const innerH = chartH - pad.top - pad.bottom;
+
+  const points = samples.filter(s => s[field] != null);
+  if (points.length < 2) {
+    return `<div class="chart-card"><h3>${label}</h3><div class="no-history">INSUFFICIENT DATA</div></div>`;
+  }
+
+  const tMin = points[0].ts;
+  const tMax = points[points.length - 1].ts;
+  const tRange = Math.max(tMax - tMin, 1);
+
+  let vMin = Infinity, vMax = -Infinity;
+  let vSum = 0;
+  points.forEach(p => {
+    if (p[field] < vMin) vMin = p[field];
+    if (p[field] > vMax) vMax = p[field];
+    vSum += p[field];
+  });
+  const vAvg = vSum / points.length;
+  const vRange = Math.max(vMax - vMin, 0.1);
+  // Add 5% padding
+  vMin -= vRange * 0.05;
+  vMax += vRange * 0.05;
+  const vSpan = vMax - vMin;
+
+  const xScale = (ts) => pad.left + ((ts - tMin) / tRange) * innerW;
+  const yScale = (v) => pad.top + (1 - (v - vMin) / vSpan) * innerH;
+
+  const pathParts = points.map((p, i) => {
+    const x = xScale(p.ts);
+    const y = yScale(p[field]);
+    return (i === 0 ? 'M' : 'L') + `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+
+  // Grid lines (3 horizontal)
+  const gridLines = [];
+  for (let i = 0; i <= 3; i++) {
+    const y = pad.top + (i / 3) * innerH;
+    const val = vMax - (i / 3) * vSpan;
+    gridLines.push(`<line class="chart-grid-line" x1="${pad.left}" y1="${y}" x2="${chartW - pad.right}" y2="${y}" />`);
+    gridLines.push(`<text class="chart-label" x="${pad.left - 4}" y="${y + 3}" text-anchor="end">${val.toFixed(1)}</text>`);
+  }
+
+  // Time labels (start and end)
+  const startTime = new Date(tMin * 1000);
+  const endTime = new Date(tMax * 1000);
+  const fmtTime = (d) => `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+
+  const latestVal = points[points.length - 1][field];
+  const decimals = field === 'sw' ? 0 : field === 'v' ? 3 : 1;
+  const statsHtml = `<div class="chart-stats">
+    <span class="stat-min">MIN ${vMin.toFixed(decimals)}${unit}</span>
+    <span class="stat-avg">AVG ${vAvg.toFixed(decimals)}${unit}</span>
+    <span class="stat-max">MAX ${vMax.toFixed(decimals)}${unit}</span>
+  </div>`;
+
+  // Sample up to 12 evenly-spaced points for the accessible data table
+  const sampleCount = Math.min(12, points.length);
+  const sampleStep = Math.max(1, Math.floor(points.length / sampleCount));
+  const sampled = [];
+  for (let si = 0; si < points.length; si += sampleStep) {
+    sampled.push(points[si]);
+  }
+  // Always include the last point
+  if (sampled[sampled.length - 1] !== points[points.length - 1]) {
+    sampled.push(points[points.length - 1]);
+  }
+
+  let tableRows = '';
+  for (const p of sampled) {
+    const t = new Date(p.ts * 1000);
+    const timeStr = `${String(t.getMonth() + 1).padStart(2, '0')}/${String(t.getDate()).padStart(2, '0')} ${fmtTime(t)}`;
+    tableRows += `<tr><td>${timeStr}</td><td>${p[field] != null ? p[field].toFixed(decimals) + unit : '--'}</td></tr>`;
+  }
+
+  const dataTableHtml = `<table class="sr-only" aria-label="${label} data from ${fmtTime(startTime)} to ${fmtTime(endTime)}">
+    <caption>${label}: min ${vMin.toFixed(decimals)}${unit}, avg ${vAvg.toFixed(decimals)}${unit}, max ${vMax.toFixed(decimals)}${unit}, current ${latestVal.toFixed(2)}${unit}</caption>
+    <thead><tr><th scope="col">Time</th><th scope="col">${label} (${unit})</th></tr></thead>
+    <tbody>${tableRows}</tbody>
+  </table>`;
+
+  return `<div class="chart-card">
+    <h3>${label}</h3>
+    ${statsHtml}
+    ${dataTableHtml}
+    <svg class="chart-svg" viewBox="0 0 ${chartW} ${chartH}" preserveAspectRatio="none" role="img" aria-hidden="true" tabindex="-1">
+      ${gridLines.join('')}
+      <path class="chart-line" stroke="${color}" d="${pathParts.join('')}" />
+      <text class="chart-label" x="${pad.left}" y="${chartH - 2}">${fmtTime(startTime)}</text>
+      <text class="chart-label" x="${chartW - pad.right}" y="${chartH - 2}" text-anchor="end">${fmtTime(endTime)}</text>
+      <text class="chart-value-label" x="${chartW - pad.right}" y="${yScale(latestVal) - 4}" text-anchor="end">${latestVal.toFixed(2)} ${unit}</text>
+    </svg>
+  </div>`;
+}
+
+// ── Trends: Load & Render ─────────────────────────────────────────
+async function loadTrends() {
+  const section = document.getElementById('trendsSection');
+
+  try {
+    const [todayResp, summaryResp] = await Promise.all([
+      fetch('/api/history/today', { headers: apiHeaders() }),
+      fetch('/api/history?days=7', { headers: apiHeaders() })
+    ]);
+    const todaySamples = await todayResp.json();
+    const summaries = await summaryResp.json();
+
+    trendsLoaded = true;
+
+    if (todaySamples.length === 0 && summaries.every(s => s.samples === 0)) {
+      section.innerHTML = '<div class="trends-header"><button class="reload-btn">&#x21bb; RELOAD</button></div><div class="no-history">NO HISTORY DATA YET</div>';
+      return;
+    }
+
+    let html = '<div class="trends-header"><button class="reload-btn">&#x21bb; RELOAD</button></div>';
+
+    // ── 1. 7-day history table ──────────────────────────────────────
+    const hasAnyData = summaries.some(s => s.samples > 0);
+    const hasSolarSummary = summaries.some(s => s.max_sw != null);
+    const hasTempSummary = summaries.some(s => s.max_temp_f != null);
+    if (hasAnyData) {
+      html += '<div class="history-table-wrap"><h3>7-DAY HISTORY</h3>';
+      html += '<table class="history-table" role="table" aria-label="7-day power system history"><caption class="sr-only">7-day history of voltage, state of charge, solar data, and weather conditions</caption><thead><tr>';
+      html += '<th scope="col">DAY</th><th scope="col">V MIN</th><th scope="col">V MAX</th><th scope="col">V AVG</th>';
+      html += '<th scope="col">SOC START</th><th scope="col">SOC END</th>';
+      if (hasSolarSummary) {
+        html += '<th scope="col">SOLAR MAX</th>';
+      }
+      if (hasTempSummary) {
+        html += '<th scope="col">TEMP</th><th scope="col">HUMID</th>';
+      }
+      // Weather column
+      html += '<th scope="col">WEATH</th>';
+      html += '</tr></thead><tbody>';
+      for (const s of summaries) {
+        const shortDay = s.day.slice(5);
+        html += '<tr>';
+        html += `<td class="day-col">${shortDay}</td>`;
+        html += `<td>${s.min_v != null ? s.min_v.toFixed(2) : '--'}</td>`;
+        html += `<td>${s.max_v != null ? s.max_v.toFixed(2) : '--'}</td>`;
+        html += `<td>${s.avg_v != null ? s.avg_v.toFixed(2) : '--'}</td>`;
+        html += `<td>${s.soc_start != null ? s.soc_start.toFixed(1) + '%' : '--'}</td>`;
+        html += `<td>${s.soc_end != null ? s.soc_end.toFixed(1) + '%' : '--'}</td>`;
+        if (hasSolarSummary) {
+          html += `<td>${s.max_sw != null ? s.max_sw.toFixed(0) + 'W' : '--'}</td>`;
+        }
+        if (hasTempSummary) {
+          const tempRange = (s.min_temp_f != null && s.max_temp_f != null)
+            ? s.min_temp_f.toFixed(0) + '–' + s.max_temp_f.toFixed(0) + '°F'
+            : '--';
+          html += `<td>${tempRange}</td>`;
+          html += `<td>${s.avg_humidity != null ? s.avg_humidity.toFixed(0) + '%' : '--'}</td>`;
+        }
+        // Weather icon based on solar power
+        let weatherIcon = '❓'; // default unknown
+        if (hasSolarSummary && s.max_sw !== null) {
+          const maxSw = s.max_sw;
+          if (maxSw >= 800) {
+            weatherIcon = '☀️'; // sunny
+          } else if (maxSw >= 400) {
+            weatherIcon = '⛅'; // partly cloudy
+          } else if (maxSw >= 100) {
+            weatherIcon = '☁️'; // cloudy
+          } else {
+            weatherIcon = '🌧️'; // rainy/stormy (very low solar)
+          }
+        }
+        html += `<td>${weatherIcon}</td>`;
+        html += '</tr>';
+      }
+      html += '</tbody></table></div>';
+    }
+
+    // ── 2. Today's Environment charts ───────────────────────────────
+    if (todaySamples.length > 0 && todaySamples.some(s => s.temp_f != null)) {
+      html += '<h3 style="font-size:0.5625rem;letter-spacing:3px;color:var(--text-dim);text-transform:uppercase;margin:12px 0 4px">ENVIRONMENT</h3>';
+      html += createLineChart(todaySamples, 'temp_f', 'TEMPERATURE', 'var(--blue)', '°F');
+      html += createLineChart(todaySamples, 'humidity', 'HUMIDITY', 'var(--blue)', '%');
+    }
+
+    // ── 4. Today's Power System charts ──────────────────────────────
+    if (todaySamples.length > 0) {
+      html += '<h3 style="font-size:0.5625rem;letter-spacing:3px;color:var(--text-dim);text-transform:uppercase;margin:12px 0 4px">POWER SYSTEM</h3>';
+      html += createLineChart(todaySamples, 'v', 'VOLTAGE', 'var(--cyan)', 'V');
+      html += createLineChart(todaySamples, 'i', 'CURRENT', 'var(--blue)', 'A');
+      html += createLineChart(todaySamples, 'soc', 'STATE OF CHARGE', 'var(--cyan)', '%');
+      if (todaySamples.some(s => s.sw != null)) {
+        html += createLineChart(todaySamples, 'sw', 'SOLAR POWER', 'var(--orange)', 'W');
+      }
+    }
+
+    // ── 5. Per-battery LiTime detail ────────────────────────────────
+    const sources = [...new Set(todaySamples.filter(s => s.src && s.src.includes('LiTime')).map(s => s.src))]
+        .sort((a, b) => {
+            const numA = parseInt(a.match(/LiTime Battery (\d+)/)?.[1] || '0', 10);
+            const numB = parseInt(b.match(/LiTime Battery (\d+)/)?.[1] || '0', 10);
+            return numA - numB;
+        });
+    for (const src of sources) {
+      const srcSamples = todaySamples.filter(s => s.src === src);
+      if (srcSamples.length > 1) {
+        html += '<h3 style="font-size:0.5625rem;letter-spacing:3px;color:var(--text-dim);text-transform:uppercase;margin:12px 0 4px">' + src.toUpperCase() + '</h3>';
+        html += createLineChart(srcSamples, 'soc', src + ' SOC', 'var(--cyan)', '%');
+        html += createLineChart(srcSamples, 'v', src + ' VOLTAGE', 'var(--cyan)', 'V');
+        if (srcSamples.some(s => s.cell_temp_c != null)) {
+          html += createLineChart(srcSamples, 'cell_temp_c', src + ' CELL TEMP', 'var(--orange)', '°C');
+        }
+        if (srcSamples.some(s => s.mosfet_temp_c != null)) {
+          html += createLineChart(srcSamples, 'mosfet_temp_c', src + ' MOSFET TEMP', 'var(--red)', '°C');
+        }
+      }
+    }
+
+    section.innerHTML = html;
+  } catch (err) {
+    section.innerHTML = '<div class="no-history">FAILED TO LOAD HISTORY</div>';
+  }
+}
+
+// ── WebSocket ─────────────────────────────────────────────────────
+function connect() {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const keyParam = window.API_KEY ? `?key=${encodeURIComponent(window.API_KEY)}` : '';
+  const url = `${proto}//${location.host}/ws${keyParam}`;
+
+  ws = new WebSocket(url);
+
+  ws.onopen = () => {
+    document.getElementById('statusDot').classList.add('ok');
+    document.getElementById('statusText').textContent = 'ONLINE';
+    document.getElementById('statusDot').setAttribute('aria-label', 'online');
+    fetchMetrics(); // initial metrics fetch
+    if (currentView === 'trends') {
+      loadTrends();
+    }
+  };
+
+  ws.onclose = () => {
+    document.getElementById('statusDot').classList.remove('ok');
+    document.getElementById('statusText').textContent = 'RECONNECTING...';
+    document.getElementById('statusDot').setAttribute('aria-label', 'reconnecting');
+    trendsLoaded = false;
+    clearTimeout(reconnectTimer);
+    reconnectTimer = setTimeout(connect, 2000);
+  };
+
+  ws.onmessage = (event) => {
+    const msg = JSON.parse(event.data);
+    if (msg.type === 'update') {
+      const key = msg.state.name || msg.state.device_type;
+      deviceStates[key] = msg.state;
+      render();
+      fetchMetrics();
+    }
+  };
+}
+
+// ── Metrics Fetch (throttled) ─────────────────────────────────────
+function apiHeaders() {
+  const h = { 'Content-Type': 'application/json' };
+  if (window.API_KEY) h['X-API-Key'] = window.API_KEY;
+  return h;
+}
+
+let _metricsTimer = null;
+function fetchMetrics() {
+  if (_metricsTimer) return;
+  _metricsTimer = setTimeout(() => { _metricsTimer = null; }, 8000);
+  fetch('/api/metrics', { headers: apiHeaders() })
+    .then(r => r.json())
+    .then(m => { currentMetrics = m; render(); })
+    .catch(() => {});
+}
+
+connect();
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+[Unit]
+Description=Rover - Victron BLE Dashboard
+After=bluetooth.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=YOUR_USER
+Group=YOUR_USER
+SupplementaryGroups=bluetooth
+WorkingDirectory=/path/to/rover
+EnvironmentFile=/path/to/rover/.env
+ExecStart=/path/to/rover/venv/bin/python -m uvicorn server:app --host 0.0.0.0 --port 8080
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
