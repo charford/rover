@@ -114,10 +114,45 @@ LiTime batteries use a BEKEN BLE chip (not standard JBD protocol). No encryption
 bluetoothctl scan on  # look for "L-24100..." devices
 ```
 
+## CLI Terminal Dashboard
+
+The `cli/` directory contains a terminal-based dashboard built with [Ink](https://github.com/vadimdemedes/ink) (React for the terminal). It connects to the same WebSocket backend as the web dashboard and renders in your terminal.
+
+### Features
+
+- **Live page** — real-time gauges for battery voltage, current, SOC, solar watts, and environment
+- **Trends page** — sparkline charts for historical data
+- Keyboard navigation: `l` for Live, `t` for Trends, `q` to quit
+
+### Usage
+
+```bash
+cd cli
+npm install
+npm run build
+npm start          # connects to ws://localhost:8080/ws by default
+```
+
+Or link it as a global command:
+
+```bash
+cd cli
+npm link
+rover              # run from anywhere
+```
+
 ## Architecture
 
 ```
 rover/
+├── cli/                   # Terminal dashboard (Ink/React/TypeScript)
+│   ├── src/
+│   │   ├── index.tsx      # Entry point, WebSocket connection, page router
+│   │   ├── components/    # Gauge, MetricPanel, Panel, StatRow, StatusHeader
+│   │   ├── pages/         # LivePage, TrendsPage
+│   │   └── utils/         # charts.ts, table.ts
+│   ├── package.json
+│   └── tsconfig.json
 ├── server.py              # FastAPI app with WebSocket, lifespan management
 ├── devices/
 │   ├── __init__.py        # Adapter registry (decorator-based)
