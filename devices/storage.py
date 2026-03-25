@@ -175,10 +175,10 @@ class HistoryStore:
             self._summaries[day] = summary
 
     def _strip_null_src(self, path: Path) -> bool:
-        """Remove legacy null-src samples from a JSONL file in-place.
-        Returns True if any samples were removed."""
+        """Backfill legacy null-src samples in a JSONL file in-place.
+        Returns True if any samples were updated."""
         kept = []
-        removed = 0
+        updated = 0
         with open(path) as f:
             for line in f:
                 line = line.strip()
@@ -189,14 +189,14 @@ class HistoryStore:
                 except json.JSONDecodeError:
                     continue
                 if sample.get("src") is None:
-                    removed += 1
-                else:
-                    kept.append(line)
+                    sample["src"] = "unknown"
+                    updated += 1
+                kept.append(json.dumps(sample))
 
-        if removed == 0:
+        if updated == 0:
             return False
 
-        log.info("Backfill: stripped %d null-src samples from %s (%d kept)", removed, path.name, len(kept))
+        log.info("Backfill: assigned src to %d legacy samples in %s", updated, path.name)
         with open(path, "w") as f:
             f.write("\n".join(kept) + "\n")
         return True
@@ -316,16 +316,21 @@ class HistoryStore:
 
     def _should_write(self, src: str, ts: float) -> bool:
         """Check if enough time has passed to write another sample for this source."""
+        normalized_src = (src or "unknown").strip()
+        if not normalized_src or normalized_src.lower() == "unknown":
+            self._last_write[normalized_src] = ts
+            return True
+
         device_type = "_default"
         for key in WRITE_INTERVALS:
-            if key != "_default" and key in (src or "").lower():
+            if key != "_default" and key in normalized_src.lower():
                 device_type = key
                 break
 
         interval = WRITE_INTERVALS.get(device_type, WRITE_INTERVALS["_default"])
-        last = self._last_write.get(src, 0)
+        last = self._last_write.get(normalized_src, 0)
         if ts - last >= interval:
-            self._last_write[src] = ts
+            self._last_write[normalized_src] = ts
             return True
         return False
 
@@ -364,6 +369,14 @@ class HistoryStore:
             return
 
         sample = {"ts": round(ts, 2), "src": src}
+
+        # Persist extra BMV fields if available
+        sample["voltage"] = round(v, 3) if v is not None else None
+        sample["current"] = round(i, 3) if i is not None else None
+        sample["power"] = round(p, 1) if p is not None else None
+        sample["remaining_mins"] = mins
+        sample["consumed_ah"] = d.get("consumed_ah")
+        sample["temperature_c"] = d.get("temperature_c")
 
         if has_battery:
             sample["v"] = round(v, 3) if v is not None else None
